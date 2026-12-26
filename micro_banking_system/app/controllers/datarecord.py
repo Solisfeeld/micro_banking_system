@@ -1,6 +1,9 @@
 from app.models.user_account import UserAccount
+from pathlib import Path
 import json
 import uuid
+
+DATA_FILE = Path(__file__).resolve().parents[3] / "data" / "user_accounts.json"
 
 class DataRecord():
     # Banco de dados JSON para o recurso Usuários
@@ -14,18 +17,18 @@ class DataRecord():
     def read(self):
         # Lê os dados dos usuários a partir do arquivo JSON
         try:
-            with open("app/controllers/db/user_accounts.json", "r") as arquivo_json:
+            with open(DATA_FILE, "r") as arquivo_json:
                 user_data = json.load(arquivo_json)  # Carrega os dados do JSON
                 self.__user_accounts = [UserAccount(**data) for data in user_data]  # Converte os dados em objetos UserAccount
         except FileNotFoundError:
-            # Se o arquivo não for encontrado, cria um usuário Guest
-            self.__user_accounts.append(UserAccount('Guest', '000000'))
+            # Primeira execução: ainda não há contas cadastradas
+            DATA_FILE.parent.mkdir(exist_ok=True)
 
     def book(self, first_name, last_name, username, password, dob):
         # Cria um novo usuário e o adiciona à lista de contas de usuário
         new_user = UserAccount(first_name, last_name, username, password, dob)
         self.__user_accounts.append(new_user)
-        with open("app/controllers/db/user_accounts.json", "w") as arquivo_json:
+        with open(DATA_FILE, "w") as arquivo_json:
             user_data = [vars(user_account) for user_account in self.__user_accounts]  # Converte os objetos em dicionários
             json.dump(user_data, arquivo_json)  # Salva os dados atualizados no arquivo JSON
 
@@ -41,7 +44,7 @@ class DataRecord():
             if existing_user.username == user.username:
                 self.__user_accounts[i] = user  # Substitui o usuário existente pelo atualizado
                 break
-        with open("app/controllers/db/user_accounts.json", "w") as arquivo_json:
+        with open(DATA_FILE, "w") as arquivo_json:
             user_data = [vars(user_account) for user_account in self.__user_accounts]  # Converte os objetos em dicionários
             json.dump(user_data, arquivo_json)  # Salva os dados atualizados no arquivo JSON
 
@@ -65,6 +68,6 @@ class DataRecord():
     def delete_user(self, username):
         # Remove um usuário com base no nome de usuário
         self.__user_accounts = [user for user in self.__user_accounts if user.username != username]
-        with open("app/controllers/db/user_accounts.json", "w") as arquivo_json:
+        with open(DATA_FILE, "w") as arquivo_json:
             user_data = [vars(user_account) for user_account in self.__user_accounts]
             json.dump(user_data, arquivo_json)  # Salva os dados atualizados no arquivo JSON

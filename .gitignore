@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Dados da aplicação (contêm informações pessoais)
+data/
+
+# Editor e sistema operacional
+.idea/
+.vscode/
+.DS_Store
