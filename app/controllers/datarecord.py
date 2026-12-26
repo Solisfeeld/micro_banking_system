@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import uuid
 
-DATA_FILE = Path(__file__).resolve().parents[3] / "data" / "user_accounts.json"
+DATA_FILE = Path(__file__).resolve().parents[2] / "data" / "user_accounts.json"
 
 class DataRecord():
     # Banco de dados JSON para o recurso Usuários

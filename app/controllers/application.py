@@ -26,11 +26,11 @@ class Application():
 
     def index(self):
         # Renderiza a página inicial
-        return template('app/views/html/index')
+        return template('app/views/index')
 
     def register(self):
         # Renderiza a página de registro
-        return template('app/views/html/register')
+        return template('app/views/register')
     
     def settings(self):
         # Renderiza a página de configurações do usuário autenticado
@@ -38,7 +38,7 @@ class Application():
         user = self.__model.getCurrentUser(session_id)
         if not user:
             redirect('/')
-        return template('app/views/html/settings', user=user)
+        return template('app/views/settings', user=user)
 
     def home(self):
         # Renderiza a página inicial do usuário autenticado
@@ -46,7 +46,7 @@ class Application():
         user = self.__model.getCurrentUser(session_id)
         if not user:
             redirect('/')
-        return template('app/views/html/home', transfered=True, current_user=user)
+        return template('app/views/home', transfered=True, current_user=user)
 
     def deposit(self):
         # Renderiza a página de depósito para o usuário autenticado
@@ -54,7 +54,7 @@ class Application():
         user = self.__model.getCurrentUser(session_id)
         if not user:
             redirect('/')
-        return template('app/views/html/deposito', bank_account_id=user.bank_account_id)
+        return template('app/views/deposito', bank_account_id=user.bank_account_id)
 
     def withdraw(self):
         # Renderiza a página de saque para o usuário autenticado
@@ -62,7 +62,7 @@ class Application():
         user = self.__model.getCurrentUser(session_id)
         if not user:
             redirect('/')
-        return template('app/views/html/saque', bank_account_id=user.bank_account_id)
+        return template('app/views/saque', bank_account_id=user.bank_account_id)
 
     def transfer(self):
         # Renderiza a página de transferência para o usuário autenticado
@@ -70,7 +70,7 @@ class Application():
         user = self.__model.getCurrentUser(session_id)
         if not user:
             redirect('/')
-        return template('app/views/html/transferencia', bank_account_id=user.bank_account_id)
+        return template('app/views/transferencia', bank_account_id=user.bank_account_id)
 
     def get_current_user(self, session_id):
         # Obtém o usuário atual com base no ID de sessão
