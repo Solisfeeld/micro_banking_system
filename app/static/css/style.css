@@ -1,512 +1,342 @@
+:root {
+    --primary: #0069d9;
+    --primary-dark: #0056b3;
+    --danger: #d93737;
+    --danger-dark: #b82a2a;
+    --success: #1e7e34;
+    --text: #333;
+    --muted: #666;
+    --border: #ccc;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
 body {
-    /* Define a fonte padrão do corpo do documento e remove margens e espaçamentos */
-    font-family: Arial, sans-serif;
     margin: 0;
-    padding: 0;
-    
-    /* Centraliza o conteúdo no meio da tela, tanto horizontal quanto verticalmente */
+    min-height: 100vh;
+    padding: 16px;
     display: flex;
-    justify-content: center;
-    align-items: center;
-    
-    /* Define a altura total da viewport e a cor de fundo */
-    height: 100vh;
+    font-family: Arial, sans-serif;
+    color: var(--text);
     background-color: #f0f0f0;
 }
 
+/* margin: auto centraliza sem cortar o topo quando o conteúdo passa da tela */
 .container {
-    /* Define o fundo branco, borda cinza clara e sombra suave para o contêiner principal */
+    width: 100%;
+    max-width: 800px;
+    margin: auto;
     background-color: #fff;
-    border: 1px solid #ccc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
 }
 
-.index .container,
-.home .container,
-.saque .container,
-.deposito .container,
-.transferencia .container {
-    /* Define a largura dos contêineres em diferentes seções */
-    width: 80%;
-}
-
-.home .container,
-.saque .container,
-.deposito .container,
-.transferencia .container {
-    /* Define a largura máxima para contêineres em diferentes seções */
-    max-width: 800px;
-}
-
-.index .container {
-    /* Define a largura máxima para o contêiner na página de índice */
-    max-width: 1200px;
-}
-
-.register .container,
-.settings .container {
-    /* Define a largura e a largura máxima para o contêiner na página de registro */
-    width: 50%;
+.container.narrow {
     max-width: 600px;
 }
 
+.container.wide {
+    max-width: 1100px;
+}
+
+/* Cabeçalho */
+
 header {
-    /* Define o layout do cabeçalho, centralizando o conteúdo */
     display: flex;
-    justify-content: center;
     align-items: center;
-    border-bottom: 1px solid #ccc;
-    position: relative;
+    justify-content: center;
+    min-height: 80px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
 }
 
-.logout {
-    /* Define a posição do botão de logout no cabeçalho */
-    right: 20px;
-    position: absolute;
+header nav {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
 }
 
-.config {
-    /* Define a posição do botão de configurações no cabeçalho */
-    right: 70px;
-    position: absolute;
-}
-
-.logo {
-    /* Define o tamanho máximo e a altura automática da logo para manter a proporção */
-    max-width: 10%;
-    height: auto;
-}
-
-.logout-icon,
-.home-icon,
-.return-icon,
-.config-icon {
-    /* Define o tamanho e o comportamento ao passar o mouse sobre os ícones */
-    width: 30px;
-    cursor: pointer;
-    transition: transform 0.3s;
-}
-
-.logout-icon:hover,
-.home-icon:hover,
-.return-icon:hover,
-.config-icon:hover {
-    /* Aumenta levemente o tamanho dos ícones ao passar o mouse */
-    transform: scale(1.1);
-}
-
-.home-icon,
-.return-icon {
-    /* Posiciona os ícones à esquerda no cabeçalho */
-    position: absolute;
-    left: 20px;
+header nav:last-child {
+    justify-content: flex-end;
 }
 
 header h1 {
-    /* Remove a margem e centraliza o texto no cabeçalho */
     margin: 0;
-    text-align: center;
+    font-size: clamp(1.1rem, 5vw, 1.4rem);
+    color: var(--muted);
 }
 
-.index header h1,
-.register header h1,
-.settings header h1, 
-.home header h1 {
-    /* Define a largura, preenchimento e cor do título nas páginas de índice, registro e home */
-    width: 100%;
-    padding-top: 10px;
-    color: #666;
+.logo {
+    height: 72px;
 }
 
-.home header h1,
-.saque header h1,
-.deposito header h1,
-.transferencia header h1 {
-    /* Permite que o título no cabeçalho cresça para ocupar o espaço disponível */
-    flex-grow: 1;
-}
-
-.register main,
-.settings main,
-.home main,
-.saque main,
-.deposito main,
-.transferencia main {
-    /* Define o espaçamento interno para o conteúdo principal */
-    padding: 20px;
-}
-
-.home main,
-.saque main,
-.deposito main,
-.transferencia main  {
-    /* Centraliza o texto nas seções principais */
-    text-align: center;
-}
-
-.index main {
-    /* Define o layout flexível para a página de índice */
-    display: flex;
-}
-
-.image-section {
-    /* Define as propriedades de layout e borda para a seção de imagem */
-    width: 70%;
-    padding: 20px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    border-right: 1px solid #ccc;
-    overflow: hidden;
-}
-
-.informative-image {
-    /* Ajusta a imagem dentro da seção, mantendo a proporção e preenchendo o espaço */
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: cover;
-    border-radius: 5px;
-}
-
-.image-section {
-    /* Configurações adicionais para a seção de imagem, como sombra e borda arredondada */
-    position: relative;
-    width: 100%;
-    height: auto;
-    overflow: hidden;
-    border-radius: 10px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-}
-
-.text-overlay {
-    /* Centraliza o texto sobreposto e ajusta seu estilo */
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 80%;
-    background-color: rgba(255, 255, 255, 0.7);
-    padding: 20px;
-    box-sizing: border-box;
-    text-align: center;
-    color: #333;
-    backdrop-filter: blur(5px);
-    border-radius: 10px;
-}
-
-.image-title {
-    /* Define o estilo do título da imagem */
-    font-size: 30px;
-    margin-bottom: 10px;
-    font-weight: 700;
-    color: #2c3e50;
-    text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.1);
-}
-
-.image-subtitle {
-    /* Define o estilo do subtítulo da imagem */
-    font-size: 24px;
-    margin-bottom: 15px;
-    color: #34495e;
-    font-weight: 600;
-}
-
-.image-description {
-    /* Define o estilo da descrição da imagem */
-    font-size: 18px;
-    line-height: 1.6;
-    color: #555;
-    text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.1);
-}
-
-.informative-image {
-    /* Garante que a imagem ocupe todo o espaço disponível e mantenha a proporção */
-    width: 100%;
-    height: auto;
-    object-fit: cover;
+.icon {
     display: block;
-    border-radius: 10px;
+    width: auto;
+    margin: 0;
+    padding: 4px;
+    background: none;
+    transition: transform 0.3s;
 }
 
-.login-section {
-    /* Define o layout e o espaçamento para a seção de login */
-    width: 30%;
+.icon:hover {
+    background: none;
+    transform: scale(1.1);
+}
+
+.icon img {
+    display: block;
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+}
+
+/* Conteúdo */
+
+main {
     padding: 20px;
 }
 
-.login-section h2 {
-    /* Centraliza o título na seção de login */
+.card {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.card + .card {
+    margin-top: 20px;
+}
+
+.card h1,
+.login h2 {
+    margin: 0 0 16px;
+    font-size: 1.4rem;
     text-align: center;
 }
 
-.login-section form {
-    /* Define a orientação do formulário de login */
+.account {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 1.2rem;
 }
 
-.login-section label {
-    /* Define o estilo dos rótulos no formulário de login */
-    margin-bottom: 5px;
+.account-owner {
+    display: grid;
+    gap: 4px;
+}
+
+.account-owner,
+.balance {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.account-owner span {
+    font-size: 1rem;
+    color: var(--muted);
+}
+
+.balance {
+    font-size: 1.8rem;
+}
+
+.summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Formulários e botões */
+
+label {
+    display: block;
+    margin: 14px 0 6px;
     font-weight: bold;
 }
 
-.login-section input {
-    /* Define o estilo dos campos de entrada no formulário de login */
-    margin-bottom: 15px;
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
+form > label:first-child {
+    margin-top: 0;
 }
 
-.login-section button {
-    /* Define o estilo dos botões na seção de login */
+input {
+    width: 100%;
+    min-width: 0;
     padding: 10px;
-    margin-bottom: 10px;
-    border: none;
+    border: 1px solid var(--border);
     border-radius: 5px;
-    background-color: #007BFF;
-    color: white;
+    font: inherit;
+}
+
+button,
+.button {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background-color: var(--primary);
+    color: #fff;
+    font: inherit;
+    text-align: center;
+    text-decoration: none;
     cursor: pointer;
 }
 
-.login-section button:hover {
-    /* Altera a cor de fundo ao passar o mouse sobre o botão */
-    background-color: #0056b3;
+button:hover,
+.button:hover {
+    background-color: var(--primary-dark);
 }
 
-.withdraw-info {
-    /* Define o estilo para a seção de informações de saque */
-    padding: 20px;
-    border: 1px solid #ccc;
-    margin-bottom: 20px;
-    font-size: 18px;
+button:disabled {
+    opacity: 0.6;
+    cursor: default;
 }
 
-.withdraw-info h2 {
-    /* Define o estilo do título na seção de informações de saque */
-    margin-bottom: 20px;
+:focus-visible {
+    outline: 3px solid rgba(0, 105, 217, 0.4);
+    outline-offset: 2px;
 }
 
-.withdraw-info p {
-    /* Define o estilo dos parágrafos na seção de informações de saque */
-    font-size: 16px;
-    margin: 10px 0;
+.secondary {
+    border-color: var(--primary);
+    background-color: #fff;
+    color: var(--primary);
 }
 
-.withdraw-info span {
-    /* Define o estilo dos spans na seção de informações de saque */
-    font-weight: bold;
-    margin-left: 10px;
+.secondary:hover {
+    background-color: #e8f1fc;
 }
 
-.withdraw-info input[type="number"] {
-    /* Define o estilo dos campos numéricos na seção de informações de saque */
-    padding: 5px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    width: 150px;
+.danger {
+    margin-top: 0;
+    background-color: var(--danger);
 }
 
-.account-info {
-    /* Define o layout e o estilo para a seção de informações da conta */
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 20px;
-    border: 1px solid #ccc;
-    margin-bottom: 20px;
-    font-size: 20px;
+.danger:hover {
+    background-color: var(--danger-dark);
 }
 
-.account-info .account-details {
-    /* Define a parte da seção de informações da conta que mostra os detalhes */
-    flex-basis: 60%;
-    text-align: left;
+.actions {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
 }
 
-.account-info .balance {
-    /* Define a parte da seção de informações da conta que mostra o saldo */
-    font-size: 32px;
-    flex-basis: 40%;
-    text-align: right;
-}
-
-.account-details p {
-    /* Remove a margem dos parágrafos na seção de detalhes da conta */
+.actions > * {
     margin: 0;
 }
 
-.deposit-info {
-    /* Define o estilo para a seção de informações de depósito */
-    padding: 20px;
-    border: 1px solid #ccc;
-    margin-bottom: 20px;
-    font-size: 18px;
-}
-
-.deposit-info h2 {
-    /* Define o estilo do título na seção de informações de depósito */
-    margin-bottom: 20px;
-}
-
-.deposit-info p {
-    /* Define o estilo dos parágrafos na seção de informações de depósito */
-    font-size: 16px;
-    margin: 10px 0;
-}
-
-.deposit-info span {
-    /* Define o estilo dos spans na seção de informações de depósito */
-    font-weight: bold;
-    margin-left: 10px;
-}
-
-.deposit-info input[type="number"] {
-    /* Define o estilo dos campos numéricos na seção de informações de depósito */
-    padding: 5px;
-    border: 1px solid #ccc;
+.message {
+    margin: 16px 0 0;
+    padding: 10px;
     border-radius: 5px;
-    width: 150px;
 }
 
-.transfer-info {
-    /* Define o estilo para a seção de informações de transferência */
+.message.success {
+    background-color: #e6f4ea;
+    color: var(--success);
+}
+
+.message.error {
+    background-color: #fdeaea;
+    color: var(--danger-dark);
+}
+
+.message + .danger {
+    margin-top: 16px;
+}
+
+.message[hidden] + .danger {
+    margin-top: 0;
+}
+
+/* Login */
+
+.login {
+    display: grid;
+    gap: 24px;
+}
+
+.banner {
+    display: grid;
+    align-items: center;
     padding: 20px;
-    border: 1px solid #ccc;
-    margin-bottom: 20px;
-    font-size: 18px;
-}
-
-.transfer-info h2 {
-    /* Define o estilo do título na seção de informações de transferência */
-    margin-bottom: 20px;
-}
-
-.transfer-info p {
-    /* Define o estilo dos parágrafos na seção de informações de transferência */
-    font-size: 16px;
-    margin: 10px 0;
-}
-
-.transfer-info span {
-    /* Define o estilo dos spans na seção de informações de transferência */
-    font-weight: bold;
-    margin-left: 10px;
-}
-
-.transfer-info input[type="text"],
-.transfer-info input[type="number"] {
-    /* Define o estilo dos campos de texto e numéricos na seção de informações de transferência */
-    padding: 5px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    width: 200px;
-}
-
-.form-container {
-    /* Define o estilo do contêiner de formulários */
-    padding: 20px;
-    border: 1px solid #ccc;
     border-radius: 10px;
+    background: url("/static/image/banner.png") center / cover;
 }
 
-.settings .form-container {
-    /* Define o espaçamento inferior adicional para o contêiner de formulários na página de configurações */
-    margin-bottom: 20px;
+.banner-text {
+    padding: 16px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.85);
+    text-align: center;
 }
 
-.form-group {
-    /* Define o layout de grupo de formulários */
-    margin-bottom: 15px;
-    display: flex;
-    flex-direction: column;
+.banner-text h1 {
+    margin: 0 0 12px;
+    font-size: 1.2rem;
+    color: #2c3e50;
 }
 
-.form-group label {
-    /* Define o estilo dos rótulos em grupos de formulários */
-    margin-bottom: 5px;
-    font-weight: bold;
+.banner-text p {
+    margin: 0;
+    color: #34495e;
 }
 
-.form-group input {
-    /* Define o estilo dos campos de entrada em grupos de formulários */
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    font-size: 16px;
+.banner-text .banner-details {
+    display: none;
 }
 
-button {
-    /* Estilos gerais para todos os botões */
-    background-color: #007BFF; /* Azul padrão */
-    color: white;
-    cursor: pointer;
-    width: 100%;
-    padding: 10px;
-    border-radius: 5px;
+@media (min-width: 600px) {
+    .actions {
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+    }
 }
 
-.settings .btn-danger {
-    /* Define o estilo específico para o botão de perigo na página de configurações */
-    background-color: #FF4A4A;
-    color: white;
-    cursor: pointer;
-    width: 100%;
-    padding: 10px;
-    border-radius: 5px;
-    border: 1px solid transparent;
-}
+@media (min-width: 800px) {
+    .login {
+        grid-template-columns: 2fr 1fr;
+    }
 
-button:hover {
-    /* Altera a cor de fundo ao passar o mouse sobre o botão */
-    background-color: #0056b3;
-}
+    .banner {
+        min-height: 360px;
+        padding: 40px;
+    }
 
-.settings .btn-danger:hover {
-    /* Altera a cor de fundo ao passar o mouse sobre o botão de perigo na página de configurações */
-    background-color: #D93737;
-}
+    .banner-text {
+        padding: 28px;
+    }
 
-.buttons-container button {
-    /* Estilos específicos para botões dentro de .buttons-container */
-    width: 30%;
-    border: 1px solid #ccc;
-}
+    .banner-text h1 {
+        font-size: 1.8rem;
+    }
 
-.index .buttons-container button,
-.home .buttons-container button {
-    /* Estilos específicos para botões nas páginas de índice, registro e home */
-    padding: 15px;
-    font-size: 16px;
-}
+    .banner-text p {
+        font-size: 1.2rem;
+    }
 
-.saque .buttons-container button,
-.deposito .buttons-container button,
-.transferencia .buttons-container button {
-    /* Estilos específicos para botões nas páginas de saque, depósito e transferência */
-    padding: 10px 20px;
-    margin: 0 10px;
-}
-
-.index .buttons-container,
-.register .buttons-container,
-.home .buttons-container {
-    /* Layout dos contêineres de botões nas páginas de índice, registro e home */
-    display: flex;
-    justify-content: space-between;
-}
-
-.saque .buttons-container,
-.deposito .buttons-container,
-.transferencia .buttons-container {
-    /* Layout dos contêineres de botões nas páginas de saque, depósito e transferência */
-    margin-top: 20px;
-}
-
-.register button,
-.settings .btn-primary {
-    /* Estilo específico para o botão dentro de .register */
-    margin-top: 20px;
-    border: none;
+    .banner-text .banner-details {
+        display: block;
+        margin-top: 12px;
+        font-size: 1rem;
+        line-height: 1.5;
+    }
 }
