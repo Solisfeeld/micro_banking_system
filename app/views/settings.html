@@ -44,19 +44,19 @@
                     <div class="form-group">
                         <!-- Grupo de campos do formulário -->
                         <label for="firstName">Nome</label>
-                        <input type="text" id="firstName" name="firstName" value="{{user.first_name}}" required>
+                        <input type="text" id="firstName" name="firstName" value="{{account.first_name}}" required>
                         <!-- Campo de entrada para o nome do usuário, pré-preenchido com o valor armazenado -->
 
                         <label for="lastName">Sobrenome</label>
-                        <input type="text" id="lastName" name="lastName" value="{{user.last_name}}" required>
+                        <input type="text" id="lastName" name="lastName" value="{{account.last_name}}" required>
                         <!-- Campo de entrada para o sobrenome do usuário, pré-preenchido com o valor armazenado -->
 
                         <label for="email">Email</label>
-                        <input type="email" id="email" name="email" value="{{user.username}}" required>
+                        <input type="email" id="email" name="email" value="{{account.email}}" required>
                         <!-- Campo de entrada para o email do usuário, pré-preenchido com o valor armazenado -->
 
                         <label for="dob">Data de nascimento</label>
-                        <input type="date" id="dob" name="dob" value="{{user.dob}}" required>
+                        <input type="date" id="dob" name="dob" value="{{account.dob}}" required>
                         <!-- Campo de entrada para a data de nascimento do usuário, pré-preenchido com o valor armazenado -->
                     </div>
                     <button type="submit" id="updateProfileBtn" class="btn-primary">Alterar Perfil</button>

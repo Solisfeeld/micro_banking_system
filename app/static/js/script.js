@@ -14,25 +14,6 @@ if (document.getElementById('loginForm')) {
     document.getElementById('registerBtn').addEventListener('click', function() {
         window.location.href = "/register"; // Redireciona para a página de registro
     });
-
-    // Verificação de erro de login através do cookie
-    document.addEventListener('DOMContentLoaded', function() {
-        // Função para obter o valor de um cookie específico
-        function getCookie(name) {
-            const value = `; ${document.cookie}`;
-            const parts = value.split(`; ${name}=`);
-            if (parts.length === 2) return parts.pop().split(';').shift(); // Retorna o valor do cookie se encontrado
-        }
-
-        const loginError = getCookie('login_error'); // Verifica se há um cookie de erro de login
-
-        if (loginError) {
-            alert('Falha no login. Verifique suas credenciais e tente novamente.');
-
-            // Remove o cookie após mostrar o alerta
-            document.cookie = "login_error=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-        }
-    });
 }
 
 // Verificação para o formulário de registro
@@ -63,20 +44,6 @@ if (document.getElementById('registerForm')) {
             event.preventDefault(); // Impede a submissão do formulário
             return;
         }
-
-        // Verificação do email já existente é feita no servidor e o resultado é exibido no frontend
-        event.preventDefault();
-        fetch(`/email_exists?email=${encodeURIComponent(registerEmail)}`)
-            .then(response => response.json()) // Converte a resposta em JSON
-            .then(data => {
-                if (data.exists) {
-                    alert('O email informado já está registrado. Por favor, use outro email.');
-                } else {
-                    alert('Cadastro realizado com sucesso!');
-                    document.getElementById('registerForm').submit(); // Submete o formulário após validação
-                }
-            })
-            .catch(error => console.error('Erro:', error)); // Captura e exibe erros no console
     });
 }
 

@@ -35,6 +35,9 @@
                 <!-- Contêiner para o formulário de registro -->
                 <form id="registerForm" method="POST" action="/register">
                     <!-- Formulário de registro, configurado para enviar dados via método POST -->
+                    % if error:
+                    <p role="alert">{{error}}</p>
+                    % end
                     <div class="form-group">
                         <!-- Grupo de campos de entrada para nome e sobrenome -->
                         <label for="firstName">Nome</label>

@@ -1,267 +1,225 @@
-from app.controllers.datarecord import DataRecord
-from bottle import template, redirect, request, response
-from datetime import datetime
+from functools import wraps
+from pathlib import Path
 
-class Application():
+from bottle import Bottle, HTTPError, redirect, request, response, static_file, template
 
-    def __init__(self):
-        # Mapeia as páginas para seus respectivos métodos de renderização
-        self.pages = {
-            'index': self.index,
-            'register': self.register,
-            'home': self.home,
-            'deposit': self.deposit,
-            'withdraw': self.withdraw,
-            'transfer': self.transfer,
-            'settings': self.settings
-        }
-        self.__model = DataRecord()  # Instancia o modelo de dados
+from app.controllers.sessions import SESSION_SECONDS, SessionStore
+from app.errors import (
+    AccountNotFoundError,
+    AuthenticationError,
+    BankError,
+    EmailInUseError,
+    InsufficientFundsError,
+    ValidationError,
+)
+from app.models.bank import Bank
+from app.models.data_record import DataRecord
+from app.money import format_brl, to_decimal_string
 
-    def render(self, page, identifier=None):
-        # Renderiza a página solicitada, ou a página index por padrão
-        content = self.pages.get(page, self.index)
-        if identifier:
-            return content(identifier)
-        return content()
+APP_DIR = Path(__file__).resolve().parents[1]
+SESSION_COOKIE = 'session_id'
 
-    def index(self):
-        # Renderiza a página inicial
-        return template('app/views/index')
+ERROR_STATUS = {
+    ValidationError: 400,
+    AuthenticationError: 401,
+    AccountNotFoundError: 404,
+    EmailInUseError: 409,
+    InsufficientFundsError: 409,
+}
+
+
+def render(view, **context):
+    # Impede que o navegador reexiba dados da conta depois do logout.
+    response.set_header('Cache-Control', 'no-store')
+    return template(view, template_lookup=[str(APP_DIR / 'views')], **context)
+
+
+def json_body():
+    try:
+        body = request.json
+    except HTTPError as error:
+        if error.status_code != 400:
+            raise
+        body = None
+    if not isinstance(body, dict):
+        raise ValidationError('Envie um objeto JSON válido.')
+    return body
+
+
+def json_endpoint(handler):
+    """Converte erros de negócio em respostas JSON com o código HTTP adequado."""
+
+    @wraps(handler)
+    def wrapper(*args, **kwargs):
+        try:
+            return {'success': True, **handler(*args, **kwargs)}
+        except BankError as error:
+            response.status = ERROR_STATUS[type(error)]
+            return {'success': False, 'message': str(error)}
+
+    return wrapper
+
+
+class Application:
+    """Rotas HTTP: autentica a sessão, chama o banco e monta a resposta."""
+
+    def __init__(self, data_file):
+        self.bank = Bank(DataRecord(data_file))
+        self.sessions = SessionStore()
+        self.web = Bottle()
+        self._register_routes()
+
+    def _register_routes(self):
+        web = self.web
+        web.get('/static/<filepath:path>', callback=self.static)
+
+        web.get(['/', '/index'], callback=self.login_page)
+        web.post('/index', callback=self.login)
+        web.get('/register', callback=self.register_page)
+        web.post('/register', callback=self.register)
+        web.post('/logout', callback=self.logout)
+
+        for path, view in {
+            '/home': 'home',
+            '/deposito': 'deposito',
+            '/saque': 'saque',
+            '/transferencia': 'transferencia',
+            '/settings': 'settings',
+        }.items():
+            web.get(path, callback=lambda view=view: self.account_page(view))
+
+        web.post('/deposito', callback=json_endpoint(self.deposit))
+        web.post('/saque', callback=json_endpoint(self.withdraw))
+        web.post('/transferencia', callback=json_endpoint(self.transfer))
+        web.post('/update_profile', callback=json_endpoint(self.update_profile))
+        web.post('/update_password', callback=json_endpoint(self.update_password))
+        web.post('/delete_account', callback=json_endpoint(self.delete_account))
+
+    # Sessão
+
+    def _session_account_id(self):
+        return self.sessions.account_id(request.get_cookie(SESSION_COOKIE))
+
+    def _require_account_id(self):
+        account_id = self._session_account_id()
+        if account_id is None:
+            raise AuthenticationError('Sessão expirada. Entre novamente.')
+        return account_id
+
+    def _start_session(self, account):
+        response.set_cookie(
+            SESSION_COOKIE,
+            self.sessions.create(account.bank_account_id),
+            path='/',
+            max_age=SESSION_SECONDS,
+            httponly=True,
+            samesite='lax',
+            secure=request.urlparts.scheme == 'https',
+        )
+
+    # Páginas
+
+    def static(self, filepath):
+        return static_file(filepath, root=str(APP_DIR / 'static'))
+
+    def account_page(self, view):
+        account_id = self._session_account_id()
+        if account_id is None:
+            redirect('/')
+        account = self.bank.get_account(account_id)
+        return render(view, account=account, balance=format_brl(account.balance_cents))
+
+    def login_page(self):
+        return render('index', error=None, email='')
+
+    def login(self):
+        email = request.forms.getunicode('username', '')
+        password = request.forms.getunicode('password', '')
+        try:
+            account = self.bank.authenticate(email, password)
+        except AuthenticationError as error:
+            response.status = 401
+            return render('index', error=str(error), email=email)
+        self._start_session(account)
+        redirect('/home')
+
+    def register_page(self):
+        return render('register', error=None, form={})
 
     def register(self):
-        # Renderiza a página de registro
-        return template('app/views/register')
-    
-    def settings(self):
-        # Renderiza a página de configurações do usuário autenticado
-        session_id = request.get_cookie('session_id')
-        user = self.__model.getCurrentUser(session_id)
-        if not user:
-            redirect('/')
-        return template('app/views/settings', user=user)
+        fields = ('firstName', 'lastName', 'registerEmail', 'registerDob')
+        form = {field: request.forms.getunicode(field, '') for field in fields}
+        try:
+            account = self.bank.register(
+                first_name=form['firstName'],
+                last_name=form['lastName'],
+                email=form['registerEmail'],
+                password=request.forms.getunicode('registerPassword', ''),
+                confirmation=request.forms.getunicode('registerConfirmPassword', ''),
+                dob=form['registerDob'],
+            )
+        except BankError as error:
+            response.status = ERROR_STATUS[type(error)]
+            return render('register', error=str(error), form=form)
+        self._start_session(account)
+        redirect('/home')
 
-    def home(self):
-        # Renderiza a página inicial do usuário autenticado
-        session_id = request.get_cookie('session_id')
-        user = self.__model.getCurrentUser(session_id)
-        if not user:
-            redirect('/')
-        return template('app/views/home', transfered=True, current_user=user)
+    def logout(self):
+        self.sessions.revoke(request.get_cookie(SESSION_COOKIE))
+        response.delete_cookie(SESSION_COOKIE, path='/')
+        redirect('/')
+
+    # Operações (JSON)
 
     def deposit(self):
-        # Renderiza a página de depósito para o usuário autenticado
-        session_id = request.get_cookie('session_id')
-        user = self.__model.getCurrentUser(session_id)
-        if not user:
-            redirect('/')
-        return template('app/views/deposito', bank_account_id=user.bank_account_id)
+        account_id = self._require_account_id()
+        account = self.bank.deposit(account_id, json_body().get('amount'))
+        return self._operation_result('Depósito realizado com sucesso.', account)
 
     def withdraw(self):
-        # Renderiza a página de saque para o usuário autenticado
-        session_id = request.get_cookie('session_id')
-        user = self.__model.getCurrentUser(session_id)
-        if not user:
-            redirect('/')
-        return template('app/views/saque', bank_account_id=user.bank_account_id)
+        account_id = self._require_account_id()
+        account = self.bank.withdraw(account_id, json_body().get('amount'))
+        return self._operation_result('Saque realizado com sucesso.', account)
 
     def transfer(self):
-        # Renderiza a página de transferência para o usuário autenticado
-        session_id = request.get_cookie('session_id')
-        user = self.__model.getCurrentUser(session_id)
-        if not user:
-            redirect('/')
-        return template('app/views/transferencia', bank_account_id=user.bank_account_id)
+        account_id = self._require_account_id()
+        body = json_body()
+        account = self.bank.transfer(account_id, body.get('destinationAccount'), body.get('amount'))
+        return self._operation_result('Transferência realizada com sucesso.', account)
 
-    def get_current_user(self, session_id):
-        # Obtém o usuário atual com base no ID de sessão
-        return self.__model.getCurrentUser(session_id)
+    @staticmethod
+    def _operation_result(message, account):
+        return {'message': message, 'new_balance': to_decimal_string(account.balance_cents)}
 
-    def update_user(self, user):
-        # Atualiza os dados do usuário no modelo
-        self.__model.update_user(user)
-
-    def is_authenticated(self, bank_account_id):
-        # Verifica se o usuário está autenticado com base no ID da conta bancária
-        session_id = request.get_cookie('session_id')
-        current_user = self.__model.getCurrentUser(session_id)
-        return current_user and bank_account_id == current_user.bank_account_id
-
-    def authenticate_user(self, username, password):
-        # Autentica o usuário e cria uma sessão
-        session_id = self.__model.checkUser(username, password)
-        if session_id:
-            response.set_cookie('session_id', session_id, httponly=True, secure=True, max_age=3600)
-            redirect('/home')
-        else:
-            response.set_cookie('login_error', '1', max_age=10)
-            redirect('/')
-
-    def logout_user(self):
-        # Desloga o usuário e remove o cookie de sessão
-        self.__model.logout()  # Remove a autenticação do usuário
-        response.delete_cookie('session_id')  # Remove o cookie de sessão
-        redirect('/')  # Redireciona para a página inicial
-
-    def create_user(self, first_name, last_name, email, password, dob):
-        # Cria um novo usuário após verificar as validações necessárias
-        dob_datetime = datetime.strptime(dob, '%Y-%m-%d')
-        today = datetime.today()
-        
-        age = today.year - dob_datetime.year - ((today.month, today.day) < (dob_datetime.month, dob_datetime.day))
-        
-        if age < 18 or self.__model.email_exists(email):
-            redirect('/register')
-
-        else:
-            self.__model.book(first_name, last_name, email, password, dob)
-            session_id = self.__model.checkUser(email, password)
-            response.set_cookie('session_id', session_id, httponly=True, secure=True, max_age=3600)
-            redirect('/home')
-
-    def email_exists(self, email):
-        # Verifica se um email já está registrado
-        return self.__model.email_exists(email)
-
-    def process_deposit(self):
-        # Processa o depósito de valores na conta do usuário
-        session_id = request.get_cookie('session_id')
-        user = self.get_current_user(session_id)
-        if not user:
-            return {'success': False, 'message': 'Usuário não autenticado'}
-        deposit_data = request.json
-        deposit_amount = deposit_data.get('amount')
-        if deposit_amount and deposit_amount > 0:
-            user.balance += deposit_amount  # Adiciona o valor do depósito ao saldo do usuário
-            user.balance = round(user.balance, 2)  # Arredonda o saldo para duas casas decimais, mantendo a precisão financeira
-            self.update_user(user)  # Atualiza os dados do usuário com o novo saldo
-            return {'success': True, 'new_balance': user.balance}
-        else:
-            return {'success': False, 'message': 'Valor inválido para depósito'}
-
-    def process_withdraw(self):
-        # Processa o saque de valores da conta do usuário
-        session_id = request.get_cookie('session_id')
-        user = self.get_current_user(session_id)
-        if not user:
-            return {'success': False, 'message': 'Usuário não autenticado'}
-        withdraw_data = request.json
-        withdraw_amount = withdraw_data.get('amount')
-        if withdraw_amount and withdraw_amount > 0:
-            if user.balance >= withdraw_amount:  # Verifica se o saldo é suficiente para o saque
-                user.balance -= withdraw_amount  # Subtrai o valor do saque do saldo do usuário
-                user.balance = round(user.balance, 2)  # Arredonda o saldo restante para duas casas decimais
-                self.update_user(user)  # Atualiza os dados do usuário com o novo saldo
-                return {'success': True, 'new_balance': user.balance}
-            else:
-                return {'success': False, 'message': 'Saldo insuficiente'}
-        else:
-            return {'success': False, 'message': 'Valor inválido para saque'}
-
-    def process_transfer(self):
-        # Processa a transferência de valores entre contas
-        session_id = request.get_cookie('session_id')
-        user = self.get_current_user(session_id)
-        if not user:
-            return {'success': False, 'message': 'Usuário não autenticado'}
-        transfer_data = request.json
-        destination_account_id = transfer_data.get('destinationAccount')
-        amount = transfer_data.get('amount')
-        if amount <= 0:
-            return {'success': False, 'message': 'Valor inválido para transferência'}
-        if user.balance < amount:  # Verifica se o saldo é suficiente para a transferência
-            return {'success': False, 'message': 'Saldo insuficiente'}
-        if user.bank_account_id == destination_account_id:
-            return {'success': False, 'message': 'Não é possível transferir para a própria conta'}
-        destination_user = next((u for u in self.__model._DataRecord__user_accounts if u.bank_account_id == destination_account_id), None)
-        if not destination_user:
-            return {'success': False, 'message': 'Conta de destino não encontrada'}
-        user.balance -= amount  # Subtrai o valor da transferência do saldo do usuário
-        destination_user.balance += amount  # Adiciona o valor da transferência ao saldo do usuário de destino
-        user.balance = round(user.balance, 2)  # Arredonda o saldo do usuário para duas casas decimais
-        destination_user.balance = round(destination_user.balance, 2)  # Arredonda o saldo do usuário de destino para duas casas decimais
-        self.update_user(user)  # Atualiza os dados do usuário
-        self.update_user(destination_user)  # Atualiza os dados do usuário de destino
-        return {'success': True, 'new_balance': user.balance}
-    
     def update_profile(self):
-        # Atualiza o perfil do usuário autenticado
-        session_id = request.get_cookie('session_id')
-        user = self.get_current_user(session_id)
-        if not user:
-            return {'success': False, 'message': 'Usuário não autenticado'}
+        account_id = self._require_account_id()
+        body = json_body()
+        self.bank.update_profile(
+            account_id,
+            first_name=body.get('firstName'),
+            last_name=body.get('lastName'),
+            email=body.get('email'),
+            dob=body.get('dob'),
+        )
+        return {'message': 'Perfil atualizado com sucesso.'}
 
-        # Obtém os dados enviados pelo frontend
-        updated_data = request.json
-        first_name = updated_data.get('firstName')
-        last_name = updated_data.get('lastName')
-        email = updated_data.get('email')
-        dob = updated_data.get('dob')
-
-        # Validações:
-        if not first_name or not last_name or not email or not dob:
-            return {'success': False, 'message': 'Todos os campos devem estar preenchidos'}
-
-        # Validação de e-mail
-        if "@" not in email or "." not in email.split("@")[-1]:
-            return {'success': False, 'message': 'Email inválido'}
-
-        # Verificar se o e-mail já existe no banco de dados
-        if email != user.username and self.__model.email_exists(email):
-            return {'success': False, 'message': 'Este e-mail já está em uso por outro usuário'}
-
-        # Validação de idade
-        dob_datetime = datetime.strptime(dob, '%Y-%m-%d')
-        today = datetime.today()
-        age = today.year - dob_datetime.year - ((today.month, today.day) < (dob_datetime.month, dob_datetime.day))
-
-        if age < 18:
-            return {'success': False, 'message': 'Você deve ter pelo menos 18 anos'}
-
-        # Atualiza os dados do usuário
-        user.first_name = first_name
-        user.last_name = last_name
-        user.username = email
-        user.dob = dob
-
-        # Atualiza as informações do usuário no banco de dados
-        self.update_user(user)
-
-        return {'success': True, 'message': 'Perfil atualizado com sucesso'}
-    
     def update_password(self):
-        # Atualiza a senha do usuário autenticado
-        session_id = request.get_cookie('session_id')
-        user = self.get_current_user(session_id)
-        if not user:
-            return {'success': False, 'message': 'Usuário não autenticado'}
-
-        # Obtém os dados enviados pelo frontend
-        password_data = request.json
-        current_password = password_data.get('currentPassword')
-        new_password = password_data.get('newPassword')
-        confirm_password = password_data.get('confirmPassword')
-
-        # Verifica se a senha atual corresponde à armazenada
-        if user.password != current_password:
-            return {'success': False, 'message': 'Senha atual incorreta'}
-
-        # Verifica se a nova senha e a confirmação são iguais
-        if new_password != confirm_password:
-            return {'success': False, 'message': 'Nova senha e confirmação não coincidem.'}
-
-        # Atualiza a senha
-        user.password = new_password
-        self.update_user(user)
-
-        return {'success': True, 'message': 'Senha atualizada com sucesso'}
+        account_id = self._require_account_id()
+        body = json_body()
+        account = self.bank.update_password(
+            account_id,
+            current=body.get('currentPassword'),
+            new=body.get('newPassword'),
+            confirmation=body.get('confirmPassword'),
+        )
+        # A troca de senha encerra as sessões abertas em outros dispositivos.
+        self.sessions.revoke_account(account_id)
+        self._start_session(account)
+        return {'message': 'Senha atualizada com sucesso.'}
 
     def delete_account(self):
-        # Deleta a conta do usuário autenticado
-        session_id = request.get_cookie('session_id')
-        user = self.get_current_user(session_id)
-        if not user:
-            return {'success': False, 'message': 'Usuário não autenticado'}
-
-        self.__model.delete_user(user.username)
-        self.logout_user()  # Desloga o usuário após deletar a conta
-        return {'success': True, 'message': 'Conta deletada com sucesso'}
+        account_id = self._require_account_id()
+        self.bank.delete_account(account_id)
+        self.sessions.revoke_account(account_id)
+        response.delete_cookie(SESSION_COOKIE, path='/')
+        return {'message': 'Conta deletada com sucesso.'}

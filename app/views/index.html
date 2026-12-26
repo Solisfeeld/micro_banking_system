@@ -44,6 +44,9 @@
                 <!-- Título da seção de login -->
                 <form id="loginForm" method="POST" action="/index">
                     <!-- Formulário de login, configurado para enviar dados via método POST -->
+                    % if error:
+                    <p role="alert">{{error}}</p>
+                    % end
                     <label for="loginEmail">EMAIL</label>
                     <!-- Rótulo para o campo de entrada de email -->
                     <input type="email" id="loginEmail" name="username" required>
