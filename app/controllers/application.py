@@ -71,6 +71,7 @@ class Application:
 
     def _register_routes(self):
         web = self.web
+        web.default_error_handler = self.error_page
         web.get('/static/<filepath:path>', callback=self.static)
 
         web.get(['/', '/index'], callback=self.login_page)
@@ -128,6 +129,13 @@ class Application:
             redirect('/')
         account = self.bank.get_account(account_id)
         return render(view, account=account, balance=format_brl(account.balance_cents))
+
+    def error_page(self, error):
+        if error.status_code == 404:
+            message = 'Página não encontrada.'
+        else:
+            message = 'Não foi possível concluir a solicitação.'
+        return render('error', message=message)
 
     def login_page(self):
         return render('index', error=None, email='')

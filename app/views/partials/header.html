@@ -1,0 +1,20 @@
+<header>
+    <nav>
+        % if get('show_home', True):
+        <a href="/home" class="icon"><img src="/static/image/home.png" alt="Início"></a>
+        % end
+    </nav>
+    % if get('heading'):
+    <h1>{{heading}}</h1>
+    % else:
+    <img src="/static/image/logo.png" alt="Micro Sistema Bancário" class="logo">
+    % end
+    <nav>
+        % if get('show_settings', True):
+        <a href="/settings" class="icon"><img src="/static/image/config.png" alt="Configurações"></a>
+        % end
+        <form method="POST" action="/logout">
+            <button type="submit" class="icon"><img src="/static/image/logout.png" alt="Sair"></button>
+        </form>
+    </nav>
+</header>
